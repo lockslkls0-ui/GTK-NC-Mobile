@@ -6647,7 +6647,7 @@ var WEAPONS=[
 var G=null;
 function freshState(start){
  return{
-  mode:"menu",time:0,dayT:7.5/24,lamp:false,sound:true,volume:0.8,fpsLimit:30,fog:true,zoom:0.30,gps:null,splash:null,
+  mode:"menu",time:0,dayT:7.5/24,lamp:false,sound:true,volume:0.8,fpsLimit:60,fog:true,zoom:0.30,gps:null,splash:null,
   quality:"auto",uiSize:"normale",scope:null,inside:null,roof:null,airTraffic:[],faunaT:0,nearCache:null,nearCacheT:0,
   startPlace:start.placeName,startX:start.x,startY:start.y,
   identity:{commune:start.identityCommune||start.placeName,quartier:start.quartier||"",camp:start.camp||"coutume"},
@@ -8655,7 +8655,16 @@ function playerAttack(){
  if(G.scope){scopeFire();return;}
  var p=G.player,w=WEAPONS[G.weapon];
  if(G.fireCd>0||G.reloadT>0)return;
- if(p.inVehicle){toast("Descends du véhicule (F) pour tirer.");return;}
+ if(p.inVehicle){
+  var vh=p.inVehicle;
+  vh.vx*=0.68;vh.vy*=0.68;
+  if(Math.hypot(vh.vx,vh.vy)>80){
+   vh.ang+=input.x*0.09;
+   if(G.smoke&&G.smoke.length<28)G.smoke.push({x:vh.x-Math.cos(vh.ang)*140,y:vh.y-Math.sin(vh.ang)*140,t:0.8,r:90});
+   floater(vh.x,vh.y-220,"🛑 FREIN À MAIN","#ffd75e");
+  }
+  return;
+ }
  G.fireCd=w.rate;
  if(w.id==="machette"){
   sfx("machette",{x:p.x,y:p.y});
@@ -9233,9 +9242,13 @@ function update(dt){
     else{mx=(apT.x-v.x)/apD;my=(apT.y-v.y)/apD;ml=1;}
    }
   }
-  var maxSpeed=(v.kind==="bateau"?820*tideInfo().boatFactor:v.kind==="helico"?3200:v.kind==="moto"?940:760)*(G.turbo?1.25:1);
-  if(v.kind==="4x4"||v.kind==="moto")maxSpeed*=0.88; /* Joueur.gd _mult_sol terrestre */
-  if(v.kind!=="bateau"&&G.essence<=0)maxSpeed=v.kind==="helico"?0:110; /* v20 : a sec, mode dégradé (le moteur tousse mais avance) au lieu du blocage total qui rendait tous les véhicules morts */
+  var boostMult=1.0;
+  if(sprint&&G.essence>1&&ml>0.12){
+   boostMult=G.turbo?1.65:1.35;
+   if(PERF.frame%10===0)floater(v.x-Math.cos(v.ang)*180,v.y-Math.sin(v.ang)*180,G.turbo?"🔥 SUPER BOOST":"⚡ BOOST",G.turbo?"#ff8a3d":"#5ee6ff");
+  }
+  var maxSpeed=(v.kind==="bateau"?1020*tideInfo().boatFactor:v.kind==="helico"?3500:v.kind==="moto"?1180:980)*(G.turbo?1.25:1)*boostMult;
+  if(v.kind!=="bateau"&&G.essence<=0)maxSpeed=v.kind==="helico"?0:160;
   if(G.trailer&&G.trailer.vehicle===v&&v.kind==="4x4")
    maxSpeed*=G.trailer.trailer.boat?0.82:0.9; /* v22 : remorquage plus lent, surtout avec bateau */
   if(v.kind==="helico"){
@@ -9257,8 +9270,8 @@ function update(dt){
    var altTxt="🚁 Altitude "+Math.round((v.alt||0)*160)+" m · essence "+Math.round(G.essence)+"% · ▲▼ altitude · F atterrir";
    var ac=$("altChip");if(ac&&ac.textContent!==altTxt)ac.textContent=altTxt;
   }
-  v.vx+=(mx*maxSpeed-v.vx)*Math.min(1,dt*2.4);
-  v.vy+=(my*maxSpeed-v.vy)*Math.min(1,dt*2.4);
+  v.vx+=(mx*maxSpeed-v.vx)*Math.min(1,dt*3.6);
+  v.vy+=(my*maxSpeed-v.vy)*Math.min(1,dt*3.6);
   var nx=v.x+v.vx*dt,ny=v.y+v.vy*dt;
   if(v.kind==="helico"){v.x=nx;v.y=ny;}
   else if(v.kind==="bateau"&&isLand(nx,ny)){
@@ -9284,7 +9297,7 @@ function update(dt){
    v.ang=Math.atan2(v.vy,v.vx);p.ang=v.ang;
    if(v.kind!=="bateau"&&v.kind!=="helico"){
     var essAvant=G.essence;
-    G.essence=Math.max(0,G.essence-dt*0.12*
+    G.essence=Math.max(0,G.essence-dt*0.12*(boostMult>1?1.8:1)*
      ((G.trailer&&G.trailer.vehicle===v)?(G.trailer.trailer.boat?1.35:1.15):1)); /* v20 plein ~14 min ; v22 remorquage +15/+35 % */
     v.fuel=G.essence;
     if(essAvant>25&&G.essence<=25)toast("⛽ Essence basse : 25 %. Station-service (enseigne E), bidon ou téléphone du clan.",4600);
