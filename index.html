@@ -9081,11 +9081,15 @@ function placeConstruction(){
  G.buildMode=null;$("buildBar").classList.remove("open");updateHUD();saveGame(true);
 }
 function attractSurvivor(x,y){
- var cand=G.survivors.filter(function(sv){return !sv.recruited;});
- if(!cand.length)return;
+ var cand=G.survivors.filter(function(sv){return !sv.recruited&&dist(sv.x,sv.y,x,y)<16000;});
+ while(cand.length<2){
+  var ang=Math.random()*6.283,d=2400+Math.random()*1400;
+  var ns={x:x+Math.cos(ang)*d,y:y+Math.sin(ang)*d,vx:0,vy:0,ang:0,recruited:false,hp:100,maxHp:100,tx:x+420,ty:y+280,wt:24,name:"Survivant du Caillou"};
+  G.survivors.push(ns);cand.push(ns);
+ }
  cand.sort(function(a,b){return dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y);});
- cand.slice(0,2).forEach(function(sv,i){sv.tx=x+520+i*300;sv.ty=y+360-i*220;sv.wt=18;});
- toast("🔥 Un survivant aperçoit la lueur de ton feu de camp au briquet et s'approche… Recrute-le avec G.");
+ cand.slice(0,2).forEach(function(sv,i){sv.tx=x+420+i*260;sv.ty=y+300-i*180;sv.wt=24;});
+ toast("🔥 Des survivants aperçoivent la lueur de ton feu de camp et approchent… Recrute-les avec [G] !");
 }
 function fastTravel(x,y,label){
  if(LoadUI.busy){fastTravelInner(x,y,label,null);return;}
@@ -9404,9 +9408,13 @@ function update(dt){
    f.hp=v18Clamp(f.hp+dt*1.1,1,f.maxHp);
   function followerShoot(target,range){
    f.cd-=dt;
-   if(target&&f.cd<=0){f.cd=0.85;f.ang=Math.atan2(target.y-f.y,target.x-f.x);
-    shoot(f.x,f.y,f.ang,"player",13,850,range/850,{color:"rgb(255,230,51)",weapon:"pistolet"});
-    sfx("tir",{weapon:"pistolet",x:f.x,y:f.y});}
+   if(target&&f.cd<=0){
+    f.cd=p.inVehicle?0.45:0.55;
+    f.ang=Math.atan2(target.y-f.y,target.x-f.x);
+    shoot(f.x,f.y,f.ang,"player",60,1250,range/1250,{color:"rgb(64,255,115)",weapon:"fusil"});
+    if(dist(f.x,f.y,target.x,target.y)<=range){hurtEnemy(target,60);}
+    sfx("tir",{weapon:"pistolet",x:f.x,y:f.y});
+   }
   }
   function hostileNear(range){
    var e=nearestEnemy(f.x,f.y,range);if(e)return e;
@@ -13073,9 +13081,9 @@ window.addEventListener("keydown",function(ev){
  else if(k==="g")recruit();
  else if(k==="y")talkToNearest();
  else if(k==="t")openTagAtelier();
- else if(k==="m")$("btnMap").dispatchEvent(new PointerEvent("pointerdown"));
- else if(k==="p")$("btnPhone").dispatchEvent(new PointerEvent("pointerdown"));
- else if(k==="u"){if(!ev.repeat)$("btnLamp").dispatchEvent(new PointerEvent("pointerdown"));} /* v21 : U maintenue ne bascule plus en rafale */
+ else if(k==="m")openBigMap();
+ else if(k==="p")openPhone();
+ else if(k==="u"){if(!ev.repeat){G.lamp=!G.lamp;toast("🔦 Lampe torche : "+(G.lamp?"ALLUMÉE":"ÉTEINTE"));}} /* v21 : U maintenue ne bascule plus en rafale */
  else if(k==="b"){if(G.player.inVehicle||G.trailer)toggleTrailer();
   else{G.buildMode="feu";$("buildBar").classList.add("open");toast("Feu de camp au briquet (5 bois) : vise puis « Poser ici » ou Entrée. En 4x4, B attelle la remorque porte-bateau.");}}
  else if(k==="x")poseBombe();
