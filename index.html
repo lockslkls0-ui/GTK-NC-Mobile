@@ -3369,7 +3369,7 @@ function lawCaps(stars){
  var vehicles=[0,1,1,1,2,2][stars]||0;
  if(PERF.tier>=2){agents=Math.max(1,Math.round(agents*0.7));vehicles=Math.max(stars?1:0,vehicles-1);}
  if(OPT.difficulty==="doux"){agents=Math.max(1,agents-1);}
- if(OPT.difficulty==="chaud"&&stars>=3)agents=Math.min(9,agents+1);
+ if(OPT.difficulty==="chaud"&&stars>=1)agents=Math.min(9,agents+1);
  return{agents:agents,vehicles:vehicles,blocks:stars>=3?Math.min(2,stars-2):0};
 }
 function lawKindAt(x,y){
@@ -3718,7 +3718,7 @@ function updateLaw(dt){
   }
  });
  G.roadblocks=G.roadblocks.filter(function(b){return dist(b.x,b.y,p.x,p.y)<30000;});
- if(arrestRate>0){
+ if((p.inVehicle&&Math.hypot(p.inVehicle.vx,p.inVehicle.vy)>180)||G.fireCd>0)arrestRate=0;if(arrestRate>0){
   G.wanted.arrestP=(G.wanted.arrestP||0)+dt*arrestRate*(OPT.difficulty==="doux"?0.65:1);
   if(PERF.frame%28===0)
    floater(p.x,p.y-430,"🚔 Arrestation "+Math.round(Math.min(1,G.wanted.arrestP/3.4)*100)+"% — bouge pour l'éviter !","#9fdcff");
@@ -3942,7 +3942,7 @@ function paintVehicle(){
  var v=G.player.inVehicle;
  if(!v){
   var bd=900;
-  G.vehicles.concat(G.traffic).forEach(function(x){
+  G.vehicles.concat(G.traffic).concat(G.lawVehicles||[]).forEach(function(x){
    var d=dist(G.player.x,G.player.y,x.x,x.y);if(d<bd){bd=d;v=x;}});
  }
  if(!v){toast("Approche ton véhicule pour le personnaliser.");return;}
@@ -6661,7 +6661,7 @@ function freshState(start){
   stats:{arbres:0,missions:0,ennemis:0,peche:0,constructions:0,recrues:0,dist:0,avantPostes:0,evenements:0,contrats:0,commerce:0,metalTotal:0,trophyPrimes:0,feuxArtifice:0,remorques:0,pompes:0},
   history:[],trophees:{},influence:{},discovered:{},lootDone:{},coffre:{bois:0,metal:0,balles:0},
   outposts:{},activeOutpost:null,radioEvent:null,radioT:55,blueContracts:null,contractSeq:0,
-  fireworks:[],smoke:[],pumpsHit:{},trailer:null,autopilot:false,missionCivils:[],missionNpc:null,scout:null,
+  fireworks:[],smoke:[],skidMarks:[],pumpsHit:{},trailer:null,autopilot:false,missionCivils:[],missionNpc:null,scout:null,
   geo:{tributT:45,counterT:85,counter:null,rankSeen:0},
   buttonLayout:{},currentSlot:"auto",
   rain:false,weatherT:55,eventT:75,vague:1,ambT:6,callT:50,victory:false,
@@ -8633,6 +8633,7 @@ function fireWeaponBullet(w,ox,oy,ang,effRange,aimDist){
   else if(hit.civil)hurtCivilPerson(hit.civil,dmg,"Agression d'un habitant");
   else hurtEnemy(hit,dmg);
  }else if(w.id!=="grenades"){
+  (G.lawVehicles||[]).concat(G.vehicles||[]).forEach(function(vv){if(vv&&vv!==p.inVehicle&&vv.hp>0&&segDist(vv.x,vv.y,sx0,sy0,ex,ey)<165){vv.hp=Math.max(0,(vv.hp||130)-w.dmg);ex=vv.x;ey=vv.y;floater(vv.x,vv.y-240,"💥 -"+w.dmg+" PV","#ff9a5e");if(vv.law&&!vv._bailed){vv._bailed=true;vv.vx=vv.vy=0;spawnLawAgent();spawnLawAgent();toast("🚨 Les FDO sortent du 4x4 !");}if(vv.hp<=0)explode(vv.x,vv.y,2600,w.dmg*2);}});
   /* pompe à essence sur la trajectoire (Vehicules.gd : < 28 de la pompe) */
   var poiList=(G.nearCache&&G.nearCache.pois)?G.nearCache.pois:POIS;
   for(var pi=0;pi<poiList.length;pi++){
@@ -8656,13 +8657,15 @@ function playerAttack(){
  var p=G.player,w=WEAPONS[G.weapon];
  if(G.fireCd>0||G.reloadT>0)return;
  if(p.inVehicle){
-  var vh=p.inVehicle;
-  vh.vx*=0.68;vh.vy*=0.68;
-  if(Math.hypot(vh.vx,vh.vy)>80){
-   vh.ang+=input.x*0.09;
-   if(G.smoke&&G.smoke.length<28)G.smoke.push({x:vh.x-Math.cos(vh.ang)*140,y:vh.y-Math.sin(vh.ang)*140,t:0.8,r:90});
-   floater(vh.x,vh.y-220,"🛑 FREIN À MAIN","#ffd75e");
-  }
+  var vh=p.inVehicle;vh.handbrake=0.35;var spd=Math.hypot(vh.vx,vh.vy);
+  if(spd>80){
+   var turn=(input.x||0);if(Math.abs(turn)<0.12)turn=1;vh.ang+=turn*0.16;
+   var fwdX=Math.cos(vh.ang),fwdY=Math.sin(vh.ang),perpX=-fwdY,perpY=fwdX,ox=vh.x,oy=vh.y;
+   vh.vx=vh.vx*0.84+fwdX*spd*0.11;vh.vy=vh.vy*0.84+fwdY*spd*0.11;
+   if(G.skidMarks){[-44,44].forEach(function(off){G.skidMarks.push({x1:ox-fwdX*100+perpX*off,y1:oy-fwdY*100+perpY*off,x2:ox-fwdX*175+perpX*off,y2:oy-fwdY*175+perpY*off,t:9.0});});if(G.skidMarks.length>320)G.skidMarks.splice(0,G.skidMarks.length-320);}
+   if(G.smoke&&G.smoke.length<40)G.smoke.push({x:vh.x-fwdX*150,y:vh.y-fwdY*150,t:1.1,r:105});
+   if(PERF.frame%8===0)floater(vh.x,vh.y-220,"🛑 DRIFT / FREIN À MAIN","#ffd75e");
+  }else{vh.vx*=0.45;vh.vy*=0.45;}
   return;
  }
  G.fireCd=w.rate;
@@ -9038,7 +9041,7 @@ function toggleVehicle(){
   G.essence=best.fuel;
  }
  if(G.essence<=1&&best.kind!=="bateau"){toast("⛽ Panne sèche : mode dégradé seulement, tu avanceras lentement. Verse un bidon (bouton ⛽ à gauche, tu en as "+(G.bidons||0)+"), station-service (E) ou parachutage du clan [P].",6200);}
- if(best.traffic&&best.occupants&&best.occupants.length){
+ if(best.law){best.law=false;best.stolen=true;G.vehicles.push(best);addHeat(90,"Vol FDO");toast("🚔 4x4 FDO réquisitionné !");}else if(best.traffic&&best.occupants&&best.occupants.length){
   vehicleTheftReaction(best,best.occupants.slice());
   best.occupants=[];
  }else if(!best.traffic){
@@ -9246,12 +9249,13 @@ function update(dt){
     else{mx=(apT.x-v.x)/apD;my=(apT.y-v.y)/apD;ml=1;}
    }
   }
-  var boostMult=1.0;
-  if(sprint&&G.essence>1&&ml>0.12){
-   boostMult=G.turbo?1.65:1.35;
-   if(PERF.frame%10===0)floater(v.x-Math.cos(v.ang)*180,v.y-Math.sin(v.ang)*180,G.turbo?"🔥 SUPER BOOST":"⚡ BOOST",G.turbo?"#ff8a3d":"#5ee6ff");
+  var boostActive=(sprint||keys["shift"])&&G.essence>1&&ml>0.06;
+  var boostMult=boostActive?(G.turbo?1.90:1.50):1.0;
+  if(boostActive&&PERF.frame%8===0){
+   floater(v.x-Math.cos(v.ang)*180,v.y-Math.sin(v.ang)*180,G.turbo?"🔥 SUPER BOOST":"⚡ BOOST",G.turbo?"#ff8a3d":"#5ee6ff");
+   if(G.smoke&&G.smoke.length<40)G.smoke.push({x:v.x-Math.cos(v.ang)*160,y:v.y-Math.sin(v.ang)*160,t:0.55,r:80});
   }
-  var maxSpeed=(v.kind==="bateau"?1020*tideInfo().boatFactor:v.kind==="helico"?3500:v.kind==="moto"?1180:980)*(G.turbo?1.25:1)*boostMult;
+  var maxSpeed=(v.kind==="bateau"?1060*tideInfo().boatFactor:v.kind==="helico"?3600:v.kind==="moto"?1260:1060)*(G.turbo?1.25:1)*boostMult;
   if(v.kind!=="bateau"&&G.essence<=0)maxSpeed=v.kind==="helico"?0:160;
   if(G.trailer&&G.trailer.vehicle===v&&v.kind==="4x4")
    maxSpeed*=G.trailer.trailer.boat?0.82:0.9; /* v22 : remorquage plus lent, surtout avec bateau */
@@ -9274,8 +9278,7 @@ function update(dt){
    var altTxt="🚁 Altitude "+Math.round((v.alt||0)*160)+" m · essence "+Math.round(G.essence)+"% · ▲▼ altitude · F atterrir";
    var ac=$("altChip");if(ac&&ac.textContent!==altTxt)ac.textContent=altTxt;
   }
-  v.vx+=(mx*maxSpeed-v.vx)*Math.min(1,dt*3.6);
-  v.vy+=(my*maxSpeed-v.vy)*Math.min(1,dt*3.6);
+  if(v.handbrake&&v.handbrake>0){v.handbrake=Math.max(0,v.handbrake-dt);v.vx*=Math.pow(0.42,dt);v.vy*=Math.pow(0.42,dt);}else{var grip=boostActive?5.5:3.8;v.vx+=(mx*maxSpeed-v.vx)*Math.min(1,dt*grip);v.vy+=(my*maxSpeed-v.vy)*Math.min(1,dt*grip);}
   var nx=v.x+v.vx*dt,ny=v.y+v.vy*dt;
   if(v.kind==="helico"){v.x=nx;v.y=ny;}
   else if(v.kind==="bateau"&&isLand(nx,ny)){
@@ -10781,6 +10784,7 @@ function updateFusion(dt){
  var p=G.player;
  /* feu d'artifice + fumée noire des pompes */
  if(G.fireworks)for(var i=G.fireworks.length-1;i>=0;i--){G.fireworks[i].t-=dt;if(G.fireworks[i].t<=0)G.fireworks.splice(i,1);}
+ if(G.skidMarks)for(var si=G.skidMarks.length-1;si>=0;si--){G.skidMarks[si].t-=dt;if(G.skidMarks[si].t<=0)G.skidMarks.splice(si,1);}
  if(G.smoke)for(var j=G.smoke.length-1;j>=0;j--){var sm=G.smoke[j];sm.t-=dt;sm.y-=dt*260;sm.r+=dt*130;if(sm.t<=0)G.smoke.splice(j,1);}
  /* donneur de mission regarde le joueur */
  if(G.missionNpc&&dist(G.missionNpc.x,G.missionNpc.y,p.x,p.y)<3200)
@@ -10893,6 +10897,12 @@ function drawFusionFx(now){
   ctx.fillStyle="rgba(0,0,0,0.55)";ctx.fillRect(px2-30,py2-30*ds-15,60,15);
   ctx.fillStyle="#9fe8ef";ctx.fillText("🛸 DRONE",px2,py2-30*ds-4);
  }
+ (G.skidMarks||[]).forEach(function(sk){
+  var x1=sx(sk.x1),y1=sy(sk.y1),x2=sx(sk.x2),y2=sy(sk.y2);
+  if((x1<-120&&x2<-120)||(x1>VW+120&&x2>VW+120)||(y1<-120&&y2<-120)||(y1>VH+120&&y2>VH+120))return;
+  ctx.strokeStyle="rgba(16,16,20,"+clamp(sk.t/6.5,0.08,0.62)+")";
+  ctx.lineWidth=Math.max(2.2,15*scaleNow());ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ });
  (G.smoke||[]).forEach(function(sm){
   var x=sx(sm.x),y=sy(sm.y);if(x<-220||x>VW+220||y<-260||y>VH+160)return;
   var r=clamp(sm.r*s,5,110);
