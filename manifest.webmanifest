@@ -1,0 +1,30 @@
+{
+  "background_color": "#073b52",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "description": "Survie et exploration en Nouvelle-Calédonie à la vraie échelle : 33 communes, cartographie exacte, clan, véhicules, bateaux et hélicoptères.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "fr",
+  "name": "GTK-NC — Caillou Survival 3D",
+  "orientation": "any",
+  "scope": "./",
+  "short_name": "GTK-NC",
+  "start_url": "./index.html",
+  "theme_color": "#073b52"
+}
