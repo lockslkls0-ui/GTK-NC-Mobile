@@ -9022,6 +9022,12 @@ function toggleVehicle(){
   return;}
  if(!best){toast("Aucun véhicule proche. 4x4 au village, bateau au port, hélicoptères garés aux aérodromes (Nouméa Magenta, Koné, Lifou, Île des Pins, Ouvéa, Maré) ou hélico du clan [P].");return;}
  if(best.hp<=0){toast("Ce véhicule est hors service. Trouve-en un autre ou répare via le ravitaillement.");return;}
+ if(best.kind!=="bateau"){
+  if(typeof best.fuel!=="number"){
+   best.fuel=best.place==="clan"?100:(best.traffic?(35+Math.floor(Math.random()*56)):(45+Math.floor(Math.random()*41)));
+  }
+  G.essence=best.fuel;
+ }
  if(G.essence<=1&&best.kind!=="bateau"){toast("⛽ Panne sèche : mode dégradé seulement, tu avanceras lentement. Verse un bidon (bouton ⛽ à gauche, tu en as "+(G.bidons||0)+"), station-service (E) ou parachutage du clan [P].",6200);}
  if(best.traffic&&best.occupants&&best.occupants.length){
   vehicleTheftReaction(best,best.occupants.slice());
@@ -9243,7 +9249,7 @@ function update(dt){
    if(G.essence<=0&&!v.landing&&(v.alt||0)>0.02){v.landing=true;toast("Plus d'essence : atterrissage d'urgence ! Vise la terre ferme.");}
    var targetAlt=v.landing?0:v.altTarget;
    v.alt=clamp((v.alt||0)+(targetAlt-(v.alt||0))*Math.min(1,dt*(v.landing?0.8:1.05)),0,1);
-   if((v.alt||0)>0.03)G.essence=Math.max(0,G.essence-dt*0.3); /* v20 : helico, plein ~5 min de vol au lieu de ~2 */
+   if((v.alt||0)>0.03){G.essence=Math.max(0,G.essence-dt*0.3);v.fuel=G.essence;} /* v20 : helico, plein ~5 min de vol au lieu de ~2 */
    if(v.landing&&v.alt<=0.02){v.alt=0;v.altTarget=0;v.landing=false;v.vx=v.vy=0;
     toast("Posé ! F pour descendre, ▲ ou joystick pour redécoller.");sfx("ok");haptic([20,30,20]);}
    if(v.landing)maxSpeed*=0.25;
@@ -9280,6 +9286,7 @@ function update(dt){
     var essAvant=G.essence;
     G.essence=Math.max(0,G.essence-dt*0.12*
      ((G.trailer&&G.trailer.vehicle===v)?(G.trailer.trailer.boat?1.35:1.15):1)); /* v20 plein ~14 min ; v22 remorquage +15/+35 % */
+    v.fuel=G.essence;
     if(essAvant>25&&G.essence<=25)toast("⛽ Essence basse : 25 %. Station-service (enseigne E), bidon ou téléphone du clan.",4600);
     else if(essAvant>10&&G.essence<=10)toast("⛽ Essence critique : 10 % ! Verse un bidon (bouton à gauche) ou fonce à une station.",5200);
     else if(essAvant>0&&G.essence<=0)toast("⛽ Panne sèche ! Le moteur tousse en mode dégradé, tu avances quand même. Verse un bidon (bouton ⛽ à gauche), station-service ou parachutage du clan [P].",6200);
@@ -10109,7 +10116,7 @@ function refreshEnseigne(){
            ["Caisse de munitions +60 balles (500 F)",function(){if(G.argent<500)return"500 F requis.";G.argent-=500;G.reserve+=60;return"+60 balles en réserve.";}]],
   dispensaire:[["Soins complets 100% santé & énergie (300 F)",function(){if(G.argent<300)return"300 F requis.";G.argent-=300;G.player.hp=G.player.maxHp||100;G.player.energy=G.player.maxEnergy||100;return"Soigné à 100%.";}],
            ["Trousse médicale +3 vivres (600 F)",function(){if(G.argent<600)return"600 F requis.";G.argent-=600;G.vivres+=3;G.player.hp=clamp(G.player.hp+40,0,G.player.maxHp||100);return"Trousse achetée (+40 santé, +3 vivres).";}]],
-  station:[["Plein d'essence 100% + 1 bidon (400 F)",function(){if(G.argent<400)return"400 F requis.";G.argent-=400;G.essence=100;G.bidons=(G.bidons||0)+1;return"Plein fait + 1 bidon.";}],
+  station:[["Plein d'essence 100% + 1 bidon (400 F)",function(){if(G.argent<400)return"400 F requis.";G.argent-=400;G.essence=100;if(G.player&&G.player.inVehicle)G.player.inVehicle.fuel=100;G.bidons=(G.bidons||0)+1;return"Plein fait + 1 bidon.";}],
            ["Réparation carrosserie 100% (500 F)",function(){if(G.argent<500)return"500 F requis.";G.argent-=500;G.vehicles.forEach(function(v){if(dist(v.x,v.y,G.player.x,G.player.y)<2800)v.hp=100;});G.traffic.forEach(function(v){if(dist(v.x,v.y,G.player.x,G.player.y)<2800)v.hp=100;});return"Véhicules proches réparés à 100%.";}],
            ["Kit Turbo Brousse +25% vitesse (1500 F)",function(){if(G.argent<1500)return"1500 F requis.";G.argent-=1500;G.turbo=true;return"Turbo installé : véhicules 25% plus rapides, à vie.";}]],
   gendarmerie:[["Gilet pare-balles tactique, armure 100% (900 F)",function(){if(G.argent<900)return"900 F requis.";G.argent-=900;G.player.armor=G.player.armorMax||100;return"Gilet Tactique équipé : armure pleine.";}],
@@ -11579,7 +11586,7 @@ function commerceAction(action){
  }else if(action==="utiliser_bidon"){
   if(!(G.bidons>0))msg="Aucun bidon : station-service, pack survie ou comptoir.";
   else if(G.essence>=100)msg="Réservoir déjà plein.";
-  else{G.bidons--;G.essence=clamp(G.essence+50,0,100);msg="Bidon versé : essence "+Math.round(G.essence)+" % (+50 %).";}
+  else{G.bidons--;G.essence=clamp(G.essence+50,0,100);if(G.player&&G.player.inVehicle)G.player.inVehicle.fuel=G.essence;msg="Bidon versé : essence "+Math.round(G.essence)+" % (+50 %).";}
  }
  if(msg.indexOf("vendus")>=0||msg.indexOf("achet")>=0||msg.indexOf("versé")>=0){
   G.stats.commerce=(G.stats.commerce||0)+1;
@@ -14031,7 +14038,7 @@ function ctxItems(){
  if(G.essence<30&&p.inVehicle&&p.inVehicle.kind!=="bateau")
   add("⛽",(G.bidons||0)>0?"Verser un bidon ("+G.bidons+")":"Essence "+Math.round(G.essence)+"% — station / clan",
    function(){
-    if((G.bidons||0)>0&&G.essence<100){G.bidons--;G.essence=Math.min(100,G.essence+50);
+    if((G.bidons||0)>0&&G.essence<100){G.bidons--;G.essence=Math.min(100,G.essence+50);if(G.player&&G.player.inVehicle)G.player.inVehicle.fuel=G.essence;
      toast("⛽ Bidon versé : essence "+Math.round(G.essence)+" %. Bidons restants : "+G.bidons+".");sfx("ok");updateHUD(true);saveGame(true);}
     else if(G.essence>=100)toast("⛽ Réservoir déjà plein.");
     else{toast("⛽ Plus de bidon : station-service (enseigne E) ou parachutage du clan.");openDrawer("telephone");}
