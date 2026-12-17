@@ -9411,13 +9411,7 @@ function update(dt){
    f.hp=v18Clamp(f.hp+dt*1.1,1,f.maxHp);
   function followerShoot(target,range){
    f.cd-=dt;
-   if(target&&f.cd<=0){
-    f.cd=p.inVehicle?0.45:0.55;
-    f.ang=Math.atan2(target.y-f.y,target.x-f.x);
-    shoot(f.x,f.y,f.ang,"player",60,1250,range/1250,{color:"rgb(64,255,115)",weapon:"fusil"});
-    if(dist(f.x,f.y,target.x,target.y)<=range){hurtEnemy(target,60);}
-    sfx("tir",{weapon:"pistolet",x:f.x,y:f.y});
-   }
+   if(target&&f.cd<=0){f.cd=p.inVehicle?0.45:0.55;f.ang=Math.atan2(target.y-f.y,target.x-f.x);addTracer(f.x,f.y,target.x,target.y,"rgba(80,255,130,0.85)",2.2);shoot(f.x,f.y,f.ang,"player",60,1250,range/1250,{color:"rgb(64,255,115)",weapon:"fusil"});sfx("tir",{weapon:"fusil",x:f.x,y:f.y});}
   }
   function hostileNear(range){
    var e=nearestEnemy(f.x,f.y,range);if(e)return e;
