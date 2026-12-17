@@ -8644,7 +8644,7 @@ function fireWeaponBullet(w,ox,oy,ang,effRange,aimDist){
    }
   }
  }
- addTracer(sx0,sy0,ex,ey,w.color,w.id==="sniper"?3.5:2.2);
+ addTracer(sx0,sy0,ex,ey,"#ffe855",w.id==="sniper"?5.5:3.8);
  shoot(sx0,sy0,ang,"player",w.dmg,w.speed,Math.max(0.18,travel/w.speed),
   {color:w.color,sx:w.sx,sy:w.sy,boom:w.id==="grenades",weapon:w.id,visualOnly:w.id!=="grenades"});
  return hit;
@@ -9041,7 +9041,7 @@ function toggleVehicle(){
   G.essence=best.fuel;
  }
  if(G.essence<=1&&best.kind!=="bateau"){toast("⛽ Panne sèche : mode dégradé seulement, tu avanceras lentement. Verse un bidon (bouton ⛽ à gauche, tu en as "+(G.bidons||0)+"), station-service (E) ou parachutage du clan [P].",6200);}
- if(best.law){best.law=false;best.stolen=true;G.vehicles.push(best);addHeat(90,"Vol FDO");toast("🚔 4x4 FDO réquisitionné !");}else if(best.traffic&&best.occupants&&best.occupants.length){
+ if(best.law){var li=G.lawVehicles.indexOf(best);if(li>=0)G.lawVehicles.splice(li,1);best.law=false;best.stolen=true;best.occupants=[];best.vx=0;best.vy=0;G.vehicles.push(best);addHeat(90,"Vol FDO");toast("🚔 4x4 FDO réquisitionné !");}else if(best.traffic&&best.occupants&&best.occupants.length){
   vehicleTheftReaction(best,best.occupants.slice());
   best.occupants=[];
  }else if(!best.traffic){
