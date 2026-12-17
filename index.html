@@ -8591,7 +8591,7 @@ function segDist(px,py,x1,y1,x2,y2){
 }
 function addTracer(x1,y1,x2,y2,color,width){
  if(!G.tracers)G.tracers=[];
- G.tracers.push({x1:x1,y1:y1,x2:x2,y2:y2,color:color,width:width||2.2,t:0.15});
+ G.tracers.push({x1:x1,y1:y1,x2:x2,y2:y2,color:color,width:width||3.2,t:0.32});
  if(G.tracers.length>48)G.tracers.splice(0,G.tracers.length-48);
 }
 /* Armes.gd creer_balle() : sprite 42x4 coloré par arme, traceur instantané
@@ -9023,7 +9023,7 @@ function toggleVehicle(){
   sfx("bois");updateHUD(true);return;
  }
  var best=null,bd=640; /* v16 rayon embarquement */
- G.vehicles.concat(G.traffic).forEach(function(v){
+ G.vehicles.concat(G.traffic).concat(G.lawVehicles||[]).forEach(function(v){
   if(v.kind==="remorque")return;
   if(v.kind==="helico"&&((v.alt||0)>0.04||v.state==="arriving"))return;
   var d=dist(p.x,p.y,v.x,v.y);if(d<bd){bd=d;best=v;}});
@@ -9047,7 +9047,7 @@ function toggleVehicle(){
  }else if(!best.traffic){
   parkedOwnerReaction(best);
  }
- p.inVehicle=best;p.x=best.x;p.y=best.y;best.landing=false;
+ p.inVehicle=best;p.x=best.x;p.y=best.y;best.landing=false;best.stuckT=0;G.autopilot=false;
  var seated=boardFollowers(best),waiting=G.followers.filter(function(f){return !f.seat;}).length;
  var seatTxt=seated?(" "+seated+" recrue"+(seated>1?"s montent":" monte")+
    (best.kind==="4x4"?" dans la benne !":best.kind==="bateau"?" à bord !":best.kind==="moto"?" en convoi derrière la moto !":" dans la cabine !")+
