@@ -3942,7 +3942,7 @@ function paintVehicle(){
  var v=G.player.inVehicle;
  if(!v){
   var bd=900;
-  G.vehicles.concat(G.traffic).concat(G.lawVehicles||[]).forEach(function(x){
+  G.vehicles.concat(G.traffic).forEach(function(x){
    var d=dist(G.player.x,G.player.y,x.x,x.y);if(d<bd){bd=d;v=x;}});
  }
  if(!v){toast("Approche ton véhicule pour le personnaliser.");return;}
@@ -6661,7 +6661,7 @@ function freshState(start){
   stats:{arbres:0,missions:0,ennemis:0,peche:0,constructions:0,recrues:0,dist:0,avantPostes:0,evenements:0,contrats:0,commerce:0,metalTotal:0,trophyPrimes:0,feuxArtifice:0,remorques:0,pompes:0},
   history:[],trophees:{},influence:{},discovered:{},lootDone:{},coffre:{bois:0,metal:0,balles:0},
   outposts:{},activeOutpost:null,radioEvent:null,radioT:55,blueContracts:null,contractSeq:0,
-  fireworks:[],smoke:[],skidMarks:[],pumpsHit:{},trailer:null,autopilot:false,missionCivils:[],missionNpc:null,scout:null,
+  fireworks:[],smoke:[],skidMarks:[],skidMarks:[],pumpsHit:{},trailer:null,autopilot:false,missionCivils:[],missionNpc:null,scout:null,
   geo:{tributT:45,counterT:85,counter:null,rankSeen:0},
   buttonLayout:{},currentSlot:"auto",
   rain:false,weatherT:55,eventT:75,vague:1,ambT:6,callT:50,victory:false,
@@ -8591,7 +8591,7 @@ function segDist(px,py,x1,y1,x2,y2){
 }
 function addTracer(x1,y1,x2,y2,color,width){
  if(!G.tracers)G.tracers=[];
- G.tracers.push({x1:x1,y1:y1,x2:x2,y2:y2,color:color,width:width||3.2,t:0.32});
+ G.tracers.push({x1:x1,y1:y1,x2:x2,y2:y2,color:"#ffe855",width:width||3.6,t:0.35});
  if(G.tracers.length>48)G.tracers.splice(0,G.tracers.length-48);
 }
 /* Armes.gd creer_balle() : sprite 42x4 coloré par arme, traceur instantané
@@ -8632,8 +8632,7 @@ function fireWeaponBullet(w,ox,oy,ang,effRange,aimDist){
   if(hit.law)hurtLaw(hit.law,dmg);
   else if(hit.civil)hurtCivilPerson(hit.civil,dmg,"Agression d'un habitant");
   else hurtEnemy(hit,dmg);
- }else if(w.id!=="grenades"){
-  (G.lawVehicles||[]).concat(G.vehicles||[]).forEach(function(vv){if(vv&&vv!==p.inVehicle&&vv.hp>0&&segDist(vv.x,vv.y,sx0,sy0,ex,ey)<165){vv.hp=Math.max(0,(vv.hp||130)-w.dmg);ex=vv.x;ey=vv.y;floater(vv.x,vv.y-240,"💥 -"+w.dmg+" PV","#ff9a5e");if(vv.law&&!vv._bailed){vv._bailed=true;vv.vx=vv.vy=0;spawnLawAgent();spawnLawAgent();toast("🚨 Les FDO sortent du 4x4 !");}if(vv.hp<=0)explode(vv.x,vv.y,2600,w.dmg*2);}});
+ }else if(w.id!=="grenades"){(G.lawVehicles||[]).concat(G.vehicles||[]).forEach(function(vv){if(vv&&vv!==p.inVehicle&&vv.hp>0&&segDist(vv.x,vv.y,sx0,sy0,ex,ey)<165){vv.hp=Math.max(0,(vv.hp||130)-w.dmg);ex=vv.x;ey=vv.y;floater(vv.x,vv.y-240,"💥 -"+w.dmg+" PV","#ff9a5e");if(vv.law&&!vv._bailed){vv._bailed=true;vv.vx=vv.vy=0;spawnLawAgent();spawnLawAgent();toast("🚨 Les FDO sortent du 4x4 !");}if(vv.hp<=0)explode(vv.x,vv.y,2600,w.dmg*2);}});
   /* pompe à essence sur la trajectoire (Vehicules.gd : < 28 de la pompe) */
   var poiList=(G.nearCache&&G.nearCache.pois)?G.nearCache.pois:POIS;
   for(var pi=0;pi<poiList.length;pi++){
@@ -8644,7 +8643,7 @@ function fireWeaponBullet(w,ox,oy,ang,effRange,aimDist){
    }
   }
  }
- addTracer(sx0,sy0,ex,ey,"#ffe855",w.id==="sniper"?5.5:3.8);
+ addTracer(sx0,sy0,ex,ey,w.color,w.id==="sniper"?3.5:2.2);
  shoot(sx0,sy0,ang,"player",w.dmg,w.speed,Math.max(0.18,travel/w.speed),
   {color:w.color,sx:w.sx,sy:w.sy,boom:w.id==="grenades",weapon:w.id,visualOnly:w.id!=="grenades"});
  return hit;
@@ -8656,18 +8655,7 @@ function playerAttack(){
  if(G.scope){scopeFire();return;}
  var p=G.player,w=WEAPONS[G.weapon];
  if(G.fireCd>0||G.reloadT>0)return;
- if(p.inVehicle){
-  var vh=p.inVehicle;vh.handbrake=0.35;var spd=Math.hypot(vh.vx,vh.vy);
-  if(spd>80){
-   var turn=(input.x||0);if(Math.abs(turn)<0.12)turn=1;vh.ang+=turn*0.16;
-   var fwdX=Math.cos(vh.ang),fwdY=Math.sin(vh.ang),perpX=-fwdY,perpY=fwdX,ox=vh.x,oy=vh.y;
-   vh.vx=vh.vx*0.84+fwdX*spd*0.11;vh.vy=vh.vy*0.84+fwdY*spd*0.11;
-   if(G.skidMarks){[-44,44].forEach(function(off){G.skidMarks.push({x1:ox-fwdX*100+perpX*off,y1:oy-fwdY*100+perpY*off,x2:ox-fwdX*175+perpX*off,y2:oy-fwdY*175+perpY*off,t:9.0});});if(G.skidMarks.length>320)G.skidMarks.splice(0,G.skidMarks.length-320);}
-   if(G.smoke&&G.smoke.length<40)G.smoke.push({x:vh.x-fwdX*150,y:vh.y-fwdY*150,t:1.1,r:105});
-   if(PERF.frame%8===0)floater(vh.x,vh.y-220,"🛑 DRIFT / FREIN À MAIN","#ffd75e");
-  }else{vh.vx*=0.45;vh.vy*=0.45;}
-  return;
- }
+ if(p.inVehicle){var vh=p.inVehicle;vh.handbrake=0.35;var spd=Math.hypot(vh.vx,vh.vy);if(spd>80){var turn=(input.x||0);if(Math.abs(turn)<0.12)turn=1;vh.ang+=turn*0.16;var fwdX=Math.cos(vh.ang),fwdY=Math.sin(vh.ang),perpX=-fwdY,perpY=fwdX,ox=vh.x,oy=vh.y;vh.vx=vh.vx*0.84+fwdX*spd*0.11;vh.vy=vh.vy*0.84+fwdY*spd*0.11;if(G.skidMarks){[-44,44].forEach(function(off){G.skidMarks.push({x1:ox-fwdX*100+perpX*off,y1:oy-fwdY*100+perpY*off,x2:ox-fwdX*175+perpX*off,y2:oy-fwdY*175+perpY*off,t:9.0});});if(G.skidMarks.length>320)G.skidMarks.splice(0,G.skidMarks.length-320);}if(G.smoke&&G.smoke.length<40)G.smoke.push({x:vh.x-fwdX*150,y:vh.y-fwdY*150,t:1.1,r:105});if(PERF.frame%8===0)floater(vh.x,vh.y-220,"🛑 DRIFT","#ffd75e");}else{vh.vx*=0.45;vh.vy*=0.45;}return;}
  G.fireCd=w.rate;
  if(w.id==="machette"){
   sfx("machette",{x:p.x,y:p.y});
@@ -9034,14 +9022,8 @@ function toggleVehicle(){
   return;}
  if(!best){toast("Aucun véhicule proche. 4x4 au village, bateau au port, hélicoptères garés aux aérodromes (Nouméa Magenta, Koné, Lifou, Île des Pins, Ouvéa, Maré) ou hélico du clan [P].");return;}
  if(best.hp<=0){toast("Ce véhicule est hors service. Trouve-en un autre ou répare via le ravitaillement.");return;}
- if(best.kind!=="bateau"){
-  if(typeof best.fuel!=="number"){
-   best.fuel=best.place==="clan"?100:(best.traffic?(35+Math.floor(Math.random()*56)):(45+Math.floor(Math.random()*41)));
-  }
-  G.essence=best.fuel;
- }
- if(G.essence<=1&&best.kind!=="bateau"){toast("⛽ Panne sèche : mode dégradé seulement, tu avanceras lentement. Verse un bidon (bouton ⛽ à gauche, tu en as "+(G.bidons||0)+"), station-service (E) ou parachutage du clan [P].",6200);}
- if(best.law){var li=G.lawVehicles.indexOf(best);if(li>=0)G.lawVehicles.splice(li,1);best.law=false;best.stolen=true;best.occupants=[];best.vx=0;best.vy=0;G.vehicles.push(best);addHeat(90,"Vol FDO");toast("🚔 4x4 FDO réquisitionné !");}else if(best.traffic&&best.occupants&&best.occupants.length){
+ if(best.kind!=="bateau"){if(typeof best.fuel!=="number")best.fuel=best.place==="clan"?100:(best.traffic?(35+Math.floor(Math.random()*56)):(45+Math.floor(Math.random()*41)));G.essence=best.fuel;}if(G.essence<=1&&best.kind!=="bateau"){toast("⛽ Panne sèche : mode dégradé seulement, tu avanceras lentement. Verse un bidon (bouton ⛽ à gauche, tu en as "+(G.bidons||0)+"), station-service (E) ou parachutage du clan [P].",6200);}
+ if(best.law){var li=G.lawVehicles.indexOf(best);if(li>=0)G.lawVehicles.splice(li,1);best.law=false;best.stolen=true;best.occupants=[];best.vx=0;best.vy=0;G.vehicles.push(best);addHeat(90,"Vol FDO");toast("🚔 4x4 FDO réquisitionné !");}else if(best.law){var li=G.lawVehicles.indexOf(best);if(li>=0)G.lawVehicles.splice(li,1);best.law=false;best.stolen=true;best.occupants=[];best.vx=0;best.vy=0;G.vehicles.push(best);addHeat(90,"Vol FDO");toast("🚔 4x4 FDO réquisitionné !");}else if(best.traffic&&best.occupants&&best.occupants.length){
   vehicleTheftReaction(best,best.occupants.slice());
   best.occupants=[];
  }else if(!best.traffic){
@@ -9084,15 +9066,10 @@ function placeConstruction(){
  G.buildMode=null;$("buildBar").classList.remove("open");updateHUD();saveGame(true);
 }
 function attractSurvivor(x,y){
- var cand=G.survivors.filter(function(sv){return !sv.recruited&&dist(sv.x,sv.y,x,y)<16000;});
- while(cand.length<2){
-  var ang=Math.random()*6.283,d=2400+Math.random()*1400;
-  var ns={x:x+Math.cos(ang)*d,y:y+Math.sin(ang)*d,vx:0,vy:0,ang:0,recruited:false,hp:100,maxHp:100,tx:x+420,ty:y+280,wt:24,name:"Survivant du Caillou"};
-  G.survivors.push(ns);cand.push(ns);
- }
+ var cand=G.survivors.filter(function(sv){return !sv.recruited&&dist(sv.x,sv.y,x,y)<16000;});while(cand.length<2){var ns={x:x+1800,y:y+1400,vx:0,vy:0,ang:0,recruited:false,hp:100,maxHp:100,tx:x+400,ty:y+300,wt:24,name:"Survivant du Caillou"};G.survivors.push(ns);cand.push(ns);}
  cand.sort(function(a,b){return dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y);});
- cand.slice(0,2).forEach(function(sv,i){sv.tx=x+420+i*260;sv.ty=y+300-i*180;sv.wt=24;});
- toast("🔥 Des survivants aperçoivent la lueur de ton feu de camp et approchent… Recrute-les avec [G] !");
+ cand.slice(0,2).forEach(function(sv,i){sv.tx=x+520+i*300;sv.ty=y+360-i*220;sv.wt=18;});
+ toast("🔥 Un survivant aperçoit la lueur de ton feu de camp au briquet et s'approche… Recrute-le avec G.");
 }
 function fastTravel(x,y,label){
  if(LoadUI.busy){fastTravelInner(x,y,label,null);return;}
@@ -9251,10 +9228,7 @@ function update(dt){
   }
   var boostActive=(sprint||input.keys["shift"])&&G.essence>1&&ml>0.06;
   var boostMult=boostActive?(G.turbo?1.90:1.50):1.0;
-  if(boostActive&&PERF.frame%8===0){
-   floater(v.x-Math.cos(v.ang)*180,v.y-Math.sin(v.ang)*180,G.turbo?"🔥 SUPER BOOST":"⚡ BOOST",G.turbo?"#ff8a3d":"#5ee6ff");
-   if(G.smoke&&G.smoke.length<40)G.smoke.push({x:v.x-Math.cos(v.ang)*160,y:v.y-Math.sin(v.ang)*160,t:0.55,r:80});
-  }
+  if(boostActive&&PERF.frame%8===0){floater(v.x-Math.cos(v.ang)*180,v.y-Math.sin(v.ang)*180,G.turbo?"🔥 SUPER BOOST":"⚡ BOOST",G.turbo?"#ff8a3d":"#5ee6ff");if(G.smoke&&G.smoke.length<40)G.smoke.push({x:v.x-Math.cos(v.ang)*160,y:v.y-Math.sin(v.ang)*160,t:0.55,r:80});}
   var maxSpeed=(v.kind==="bateau"?1060*tideInfo().boatFactor:v.kind==="helico"?3600:v.kind==="moto"?1260:1060)*(G.turbo?1.25:1)*boostMult;
   if(v.kind!=="bateau"&&G.essence<=0)maxSpeed=v.kind==="helico"?0:160;
   if(G.trailer&&G.trailer.vehicle===v&&v.kind==="4x4")
@@ -9270,7 +9244,7 @@ function update(dt){
    if(G.essence<=0&&!v.landing&&(v.alt||0)>0.02){v.landing=true;toast("Plus d'essence : atterrissage d'urgence ! Vise la terre ferme.");}
    var targetAlt=v.landing?0:v.altTarget;
    v.alt=clamp((v.alt||0)+(targetAlt-(v.alt||0))*Math.min(1,dt*(v.landing?0.8:1.05)),0,1);
-   if((v.alt||0)>0.03){G.essence=Math.max(0,G.essence-dt*0.3);v.fuel=G.essence;} /* v20 : helico, plein ~5 min de vol au lieu de ~2 */
+   if((v.alt||0)>0.03)G.essence=Math.max(0,G.essence-dt*0.3); /* v20 : helico, plein ~5 min de vol au lieu de ~2 */
    if(v.landing&&v.alt<=0.02){v.alt=0;v.altTarget=0;v.landing=false;v.vx=v.vy=0;
     toast("Posé ! F pour descendre, ▲ ou joystick pour redécoller.");sfx("ok");haptic([20,30,20]);}
    if(v.landing)maxSpeed*=0.25;
@@ -9304,9 +9278,8 @@ function update(dt){
    v.ang=Math.atan2(v.vy,v.vx);p.ang=v.ang;
    if(v.kind!=="bateau"&&v.kind!=="helico"){
     var essAvant=G.essence;
-    G.essence=Math.max(0,G.essence-dt*0.12*(boostMult>1?1.8:1)*
+    G.essence=Math.max(0,G.essence-dt*0.12*
      ((G.trailer&&G.trailer.vehicle===v)?(G.trailer.trailer.boat?1.35:1.15):1)); /* v20 plein ~14 min ; v22 remorquage +15/+35 % */
-    v.fuel=G.essence;
     if(essAvant>25&&G.essence<=25)toast("⛽ Essence basse : 25 %. Station-service (enseigne E), bidon ou téléphone du clan.",4600);
     else if(essAvant>10&&G.essence<=10)toast("⛽ Essence critique : 10 % ! Verse un bidon (bouton à gauche) ou fonce à une station.",5200);
     else if(essAvant>0&&G.essence<=0)toast("⛽ Panne sèche ! Le moteur tousse en mode dégradé, tu avances quand même. Verse un bidon (bouton ⛽ à gauche), station-service ou parachutage du clan [P].",6200);
@@ -9357,7 +9330,7 @@ function update(dt){
    if(p.swim&&(PERF.frame%14===0))floater(p.x-Math.cos(p.ang)*180,p.y-Math.sin(p.ang)*180,"〰","rgba(190,240,255,0.9)");
   }else p.walk=p.swim?p.walk+dt*2.2:0; /* brasse lente sur place */
   if(p.swim){ /* on ne traverse pas les coques */
-   G.vehicles.concat(G.traffic).forEach(function(v){
+   G.vehicles.concat(G.traffic).concat(G.lawVehicles||[]).forEach(function(v){
     if(v.kind!=="bateau")return;
     var d=dist(p.x,p.y,v.x,v.y);
     if(d<300&&d>1){p.x=v.x+(p.x-v.x)/d*300;p.y=v.y+(p.y-v.y)/d*300;}
@@ -9411,7 +9384,7 @@ function update(dt){
    f.hp=v18Clamp(f.hp+dt*1.1,1,f.maxHp);
   function followerShoot(target,range){
    f.cd-=dt;
-   if(target&&f.cd<=0){f.cd=p.inVehicle?0.45:0.55;f.ang=Math.atan2(target.y-f.y,target.x-f.x);addTracer(f.x,f.y,target.x,target.y,"rgba(80,255,130,0.85)",2.2);shoot(f.x,f.y,f.ang,"player",60,1250,range/1250,{color:"rgb(64,255,115)",weapon:"fusil"});sfx("tir",{weapon:"fusil",x:f.x,y:f.y});}
+   if(target&&f.cd<=0){f.cd=p.inVehicle?0.45:0.55;f.ang=Math.atan2(target.y-f.y,target.x-f.x);addTracer(f.x,f.y,target.x,target.y,"rgba(80,255,130,0.9)",2.6);shoot(f.x,f.y,f.ang,"player",60,1250,range/1250,{color:"rgb(64,255,115)",weapon:"fusil"});sfx("tir",{weapon:"fusil",x:f.x,y:f.y});}
   }
   function hostileNear(range){
    var e=nearestEnemy(f.x,f.y,range);if(e)return e;
@@ -10134,7 +10107,7 @@ function refreshEnseigne(){
            ["Caisse de munitions +60 balles (500 F)",function(){if(G.argent<500)return"500 F requis.";G.argent-=500;G.reserve+=60;return"+60 balles en réserve.";}]],
   dispensaire:[["Soins complets 100% santé & énergie (300 F)",function(){if(G.argent<300)return"300 F requis.";G.argent-=300;G.player.hp=G.player.maxHp||100;G.player.energy=G.player.maxEnergy||100;return"Soigné à 100%.";}],
            ["Trousse médicale +3 vivres (600 F)",function(){if(G.argent<600)return"600 F requis.";G.argent-=600;G.vivres+=3;G.player.hp=clamp(G.player.hp+40,0,G.player.maxHp||100);return"Trousse achetée (+40 santé, +3 vivres).";}]],
-  station:[["Plein d'essence 100% + 1 bidon (400 F)",function(){if(G.argent<400)return"400 F requis.";G.argent-=400;G.essence=100;if(G.player&&G.player.inVehicle)G.player.inVehicle.fuel=100;G.bidons=(G.bidons||0)+1;return"Plein fait + 1 bidon.";}],
+  station:[["Plein d'essence 100% + 1 bidon (400 F)",function(){if(G.argent<400)return"400 F requis.";G.argent-=400;G.essence=100;G.bidons=(G.bidons||0)+1;return"Plein fait + 1 bidon.";}],
            ["Réparation carrosserie 100% (500 F)",function(){if(G.argent<500)return"500 F requis.";G.argent-=500;G.vehicles.forEach(function(v){if(dist(v.x,v.y,G.player.x,G.player.y)<2800)v.hp=100;});G.traffic.forEach(function(v){if(dist(v.x,v.y,G.player.x,G.player.y)<2800)v.hp=100;});return"Véhicules proches réparés à 100%.";}],
            ["Kit Turbo Brousse +25% vitesse (1500 F)",function(){if(G.argent<1500)return"1500 F requis.";G.argent-=1500;G.turbo=true;return"Turbo installé : véhicules 25% plus rapides, à vie.";}]],
   gendarmerie:[["Gilet pare-balles tactique, armure 100% (900 F)",function(){if(G.argent<900)return"900 F requis.";G.argent-=900;G.player.armor=G.player.armorMax||100;return"Gilet Tactique équipé : armure pleine.";}],
@@ -10778,8 +10751,7 @@ function updateFusion(dt){
  var p=G.player;
  /* feu d'artifice + fumée noire des pompes */
  if(G.fireworks)for(var i=G.fireworks.length-1;i>=0;i--){G.fireworks[i].t-=dt;if(G.fireworks[i].t<=0)G.fireworks.splice(i,1);}
- if(G.skidMarks)for(var si=G.skidMarks.length-1;si>=0;si--){G.skidMarks[si].t-=dt;if(G.skidMarks[si].t<=0)G.skidMarks.splice(si,1);}
- if(G.smoke)for(var j=G.smoke.length-1;j>=0;j--){var sm=G.smoke[j];sm.t-=dt;sm.y-=dt*260;sm.r+=dt*130;if(sm.t<=0)G.smoke.splice(j,1);}
+ if(G.skidMarks)for(var si=G.skidMarks.length-1;si>=0;si--){G.skidMarks[si].t-=dt;if(G.skidMarks[si].t<=0)G.skidMarks.splice(si,1);}if(G.skidMarks)for(var si=G.skidMarks.length-1;si>=0;si--){G.skidMarks[si].t-=dt;if(G.skidMarks[si].t<=0)G.skidMarks.splice(si,1);}if(G.smoke)for(var j=G.smoke.length-1;j>=0;j--){var sm=G.smoke[j];sm.t-=dt;sm.y-=dt*260;sm.r+=dt*130;if(sm.t<=0)G.smoke.splice(j,1);}
  /* donneur de mission regarde le joueur */
  if(G.missionNpc&&dist(G.missionNpc.x,G.missionNpc.y,p.x,p.y)<3200)
   G.missionNpc.ang=Math.atan2(p.y-G.missionNpc.y,p.x-G.missionNpc.x);
@@ -10891,13 +10863,7 @@ function drawFusionFx(now){
   ctx.fillStyle="rgba(0,0,0,0.55)";ctx.fillRect(px2-30,py2-30*ds-15,60,15);
   ctx.fillStyle="#9fe8ef";ctx.fillText("🛸 DRONE",px2,py2-30*ds-4);
  }
- (G.skidMarks||[]).forEach(function(sk){
-  var x1=sx(sk.x1),y1=sy(sk.y1),x2=sx(sk.x2),y2=sy(sk.y2);
-  if((x1<-120&&x2<-120)||(x1>VW+120&&x2>VW+120)||(y1<-120&&y2<-120)||(y1>VH+120&&y2>VH+120))return;
-  ctx.strokeStyle="rgba(16,16,20,"+clamp(sk.t/6.5,0.08,0.62)+")";
-  ctx.lineWidth=Math.max(2.2,15*scaleNow());ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
- });
- (G.smoke||[]).forEach(function(sm){
+ (G.skidMarks||[]).forEach(function(sk){var x1=sx(sk.x1),y1=sy(sk.y1),x2=sx(sk.x2),y2=sy(sk.y2);if((x1<-120&&x2<-120)||(x1>VW+120&&x2>VW+120)||(y1<-120&&y2<-120)||(y1>VH+120&&y2>VH+120))return;ctx.strokeStyle="rgba(16,16,20,"+clamp(sk.t/6.5,0.08,0.62)+")";ctx.lineWidth=Math.max(2.2,15*scaleNow());ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();});(G.skidMarks||[]).forEach(function(sk){var x1=sx(sk.x1),y1=sy(sk.y1),x2=sx(sk.x2),y2=sy(sk.y2);ctx.strokeStyle='rgba(16,16,20,0.45)';ctx.lineWidth=Math.max(2.5,15*scaleNow());ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();});(G.smoke||[]).forEach(function(sm){
   var x=sx(sm.x),y=sy(sm.y);if(x<-220||x>VW+220||y<-260||y>VH+160)return;
   var r=clamp(sm.r*s,5,110);
   ctx.fillStyle="rgba(18,18,20,"+clamp(sm.t/3.4,0,0.62)+")";
@@ -11611,7 +11577,7 @@ function commerceAction(action){
  }else if(action==="utiliser_bidon"){
   if(!(G.bidons>0))msg="Aucun bidon : station-service, pack survie ou comptoir.";
   else if(G.essence>=100)msg="Réservoir déjà plein.";
-  else{G.bidons--;G.essence=clamp(G.essence+50,0,100);if(G.player&&G.player.inVehicle)G.player.inVehicle.fuel=G.essence;msg="Bidon versé : essence "+Math.round(G.essence)+" % (+50 %).";}
+  else{G.bidons--;G.essence=clamp(G.essence+50,0,100);msg="Bidon versé : essence "+Math.round(G.essence)+" % (+50 %).";}
  }
  if(msg.indexOf("vendus")>=0||msg.indexOf("achet")>=0||msg.indexOf("versé")>=0){
   G.stats.commerce=(G.stats.commerce||0)+1;
@@ -13087,7 +13053,7 @@ window.addEventListener("keydown",function(ev){
  else if(k==="t")openTagAtelier();
  else if(k==="m")openBigMap();
  else if(k==="p")openPhone();
- else if(k==="u"){if(!ev.repeat){G.lamp=!G.lamp;toast("🔦 Lampe torche : "+(G.lamp?"ALLUMÉE":"ÉTEINTE"));}} /* v21 : U maintenue ne bascule plus en rafale */
+ else if(k==="u"){if(!ev.repeat){G.lamp=!G.lamp;toast("🔦 Lampe : "+(G.lamp?"ALLUMÉE":"ÉTEINTE"));}} /* v21 : U maintenue ne bascule plus en rafale */
  else if(k==="b"){if(G.player.inVehicle||G.trailer)toggleTrailer();
   else{G.buildMode="feu";$("buildBar").classList.add("open");toast("Feu de camp au briquet (5 bois) : vise puis « Poser ici » ou Entrée. En 4x4, B attelle la remorque porte-bateau.");}}
  else if(k==="x")poseBombe();
@@ -14063,7 +14029,7 @@ function ctxItems(){
  if(G.essence<30&&p.inVehicle&&p.inVehicle.kind!=="bateau")
   add("⛽",(G.bidons||0)>0?"Verser un bidon ("+G.bidons+")":"Essence "+Math.round(G.essence)+"% — station / clan",
    function(){
-    if((G.bidons||0)>0&&G.essence<100){G.bidons--;G.essence=Math.min(100,G.essence+50);if(G.player&&G.player.inVehicle)G.player.inVehicle.fuel=G.essence;
+    if((G.bidons||0)>0&&G.essence<100){G.bidons--;G.essence=Math.min(100,G.essence+50);
      toast("⛽ Bidon versé : essence "+Math.round(G.essence)+" %. Bidons restants : "+G.bidons+".");sfx("ok");updateHUD(true);saveGame(true);}
     else if(G.essence>=100)toast("⛽ Réservoir déjà plein.");
     else{toast("⛽ Plus de bidon : station-service (enseigne E) ou parachutage du clan.");openDrawer("telephone");}
@@ -14125,10 +14091,7 @@ function refreshCtx(force){
   var b=document.createElement("button");b.type="button";
   if(it.fav)b.className="fav";
   b.textContent=it.icon+" "+it.label;
-  var fired=false;
-  function runCtx(ev){if(fired)return;fired=true;setTimeout(function(){fired=false;},350);ev.preventDefault();ev.stopPropagation();audio();it.fn();setTimeout(function(){refreshCtx(true);},60);}
-  b.addEventListener("pointerup",runCtx);
-  b.addEventListener("click",runCtx);
+  var fired=false;function runCtx(ev){if(fired)return;fired=true;setTimeout(function(){fired=false;},350);ev.preventDefault();ev.stopPropagation();audio();it.fn();setTimeout(function(){refreshCtx(true);},60);}b.addEventListener("pointerup",runCtx);b.addEventListener("click",runCtx);
   box.appendChild(b);
  });
 }

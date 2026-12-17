@@ -9,7 +9,7 @@
    version en ligne), le nouveau cache remplace l'ancien à l'activation,
    et la sauvegarde locale (localStorage) n'est jamais touchée. */
 "use strict";
-var CACHE = "gtk-nc-v29-r8";
+var CACHE = "gtk-nc-v29-final";
 var CORE = [
   "./",
   "index.html",
