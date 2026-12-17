@@ -9249,7 +9249,7 @@ function update(dt){
     else{mx=(apT.x-v.x)/apD;my=(apT.y-v.y)/apD;ml=1;}
    }
   }
-  var boostActive=(sprint||keys["shift"])&&G.essence>1&&ml>0.06;
+  var boostActive=(sprint||input.keys["shift"])&&G.essence>1&&ml>0.06;
   var boostMult=boostActive?(G.turbo?1.90:1.50):1.0;
   if(boostActive&&PERF.frame%8===0){
    floater(v.x-Math.cos(v.ang)*180,v.y-Math.sin(v.ang)*180,G.turbo?"🔥 SUPER BOOST":"⚡ BOOST",G.turbo?"#ff8a3d":"#5ee6ff");
